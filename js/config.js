@@ -1,6 +1,6 @@
 /* Configuración del negocio. Es lo único que necesitas tocar para vender. */
 window.CONFIG = {
-  contactEmail: 'contacto@tudominio.com', // CAMBIA ESTO antes de publicar
+  contactEmail: 'conexionapp00@gmail.com', // CAMBIA ESTO antes de publicar
   shareUrl: '',                           // dirección impresa en las imágenes; vacío = la del sitio
 
   // ¡Los códigos de prueba son visibles para cualquiera! Pon false antes de vender.
