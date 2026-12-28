@@ -133,6 +133,8 @@ function modes() {
     ${mode('nightStart', '🌙', t('night'), Store.plan().nightCards < 15 ? t('nightFree') : t('nightDesc'))}
     ${mode('roulette', '🎡', t('roulette'), t('rouletteDesc'))}
     ${mode('live', '📱', t('live'), t('liveDesc'), window.Live && Live.code ? `<em>${esc(Live.code)}</em>` : '')}
+    ${mode('bucket', '📝', Extras.t('bucketTitle'), Extras.t('bucketDesc'))}
+    ${mode('capsule', '⏳', Extras.t('capsuleTitle'), Extras.t('capsuleDesc'))}
     <details class="ideas"><summary>💡 ${esc(t('ideasTitle'))}</summary>
       ${DATA.IDEAS.map((x) => `<div class="item"><h3>${esc(x.emoji)} ${esc(x[state.lang].title)}</h3><p>${esc(x[state.lang].text)}</p>
         ${isLink(x.url) ? `<a class="btn ghost" href="${esc(x.url)}" target="_blank" rel="sponsored noopener noreferrer">${esc(t('see'))}</a>` : ''}</div>`).join('')}

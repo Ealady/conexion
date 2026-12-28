@@ -145,6 +145,9 @@ function markPlayed() {
 function wipe() { // conserva el plan comprado
   localStorage.setItem(KEY, JSON.stringify({ plan: state.plan, lang: state.lang }));
   sessionStorage.removeItem(SESSION);
+  // Bucket List y cápsulas (js/extras.js): también son privadas.
+  localStorage.removeItem('conexion.bucket');
+  localStorage.removeItem('conexion.capsules');
 }
 
 window.Store = {

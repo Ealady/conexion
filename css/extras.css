@@ -1,0 +1,32 @@
+/* Bucket List y Cápsula del Tiempo. */
+.local-note { margin-top: 24px; text-align: center; }
+
+.progress-box { padding: 14px 16px; margin-bottom: 8px; border: 1px solid #c5a05955; border-radius: 16px; background: linear-gradient(120deg, #c5a05924, var(--surface) 70%); }
+.progress-box p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin-bottom: 10px; font-size: .9rem; }
+.progress-box b { color: var(--gold); }
+.progress-box .bar { height: 8px; }
+
+.goal-filter { margin: 24px 0 0; }
+.goal { display: flex; align-items: center; gap: 12px; }
+.goal > div { flex: 1; min-width: 0; }
+.goal p { text-decoration: line-through transparent; transition: color .3s, text-decoration-color .3s; }
+.goal.is-done p { color: var(--muted); text-decoration-color: var(--gold); }
+.goal.is-done { border-color: #c5a05955; }
+.goal.just { animation: pop .35s ease-out; }
+.tick { flex: 0 0 34px; height: 34px; border: 1px solid var(--gold); border-radius: 50%; font-weight: 700; }
+.tick[aria-pressed="true"] { background: var(--gold); color: #171208; }
+.goal .icon, .capsule .icon { flex-shrink: 0; }
+
+.names > div { flex: 1 1 130px; }
+.names label { margin-top: 0; }
+input[type="date"] { color-scheme: dark; -webkit-appearance: none; appearance: none; }
+
+.capsule-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.capsule-head > span { font-size: 1.6rem; }
+.capsule-head > div { flex: 1; min-width: 0; }
+.countdown { color: var(--gold); font: 1.3rem var(--serif); font-variant-numeric: tabular-nums; }
+.capsule.is-ready { border-color: var(--gold); background: linear-gradient(160deg, #2a1b22, var(--surface) 75%); }
+.ready { color: var(--gold); font-weight: 600; }
+.capsule .letter { margin-top: 8px; }
+.letter.unfold { animation: unfold .9s ease-out both; }
+@keyframes unfold { from { opacity: 0; transform: translateY(-10px); clip-path: inset(0 0 100% 0); } to { opacity: 1; transform: none; clip-path: inset(0 0 0 0); } }

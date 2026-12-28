@@ -193,6 +193,7 @@ function renderView() {
   if (view === 'create') UI.create(createState);
   if (view === 'plans') UI.plans();
   if (view === 'live') Live.render();
+  Extras.render(view);
 }
 function show(next) {
   view = next;
@@ -200,7 +201,7 @@ function show(next) {
   if (next !== 'play') stopTimer();
   document.querySelectorAll('.view').forEach((el) => { el.hidden = el.id !== 'view-' + next; });
   document.querySelectorAll('[data-tab]').forEach((b) => {
-    const tab = next === 'live' ? 'modes' : next; // En Vivo cuelga de Modos
+    const tab = ['live', 'bucket', 'capsule'].includes(next) ? 'modes' : next; // estas vistas cuelgan de Modos
     b.classList.toggle('on', b.dataset.tab === tab);
     b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false');
   });
@@ -306,6 +307,9 @@ const actions = {
   restorePrizes() { if (!wheel.spinning) { state.prizes = null; Store.save(); openWheel(); } },
   live: () => openLive(),
   liveExit: () => show('modes'),
+  bucket: () => show('bucket'),
+  capsule: () => show('capsule'),
+  extrasBack: () => show('modes'),
   legal: UI.legal,
   createTab(id) { createState.tab = id; createState.editing = null; renderView(); },
   playCard(id) {
@@ -343,7 +347,7 @@ const actions = {
     refresh();
     UI.toast(t('deleted'));
   },
-  export() { UI.download(new Blob([JSON.stringify(Store.exportData(), null, 2)], { type: 'application/json' }), 'conexion-respaldo.json'); },
+  export() { UI.download(new Blob([JSON.stringify({ ...Store.exportData(), ...Extras.backup() }, null, 2)], { type: 'application/json' }), 'conexion-respaldo.json'); },
   import() { $('importFile').click(); },
   resetScore() {
     Object.assign(session, { score: 0, turn: state.starter, liked: [] });
@@ -420,6 +424,8 @@ const forms = {
 
 Object.assign(actions, Live.actions);
 Object.assign(forms, Live.forms);
+Object.assign(actions, Extras.actions);
+Object.assign(forms, Extras.forms);
 
 /* ---------- Eventos ---------- */
 // La tarjeta en vivo es un div: se atiende aparte de los botones.
@@ -451,9 +457,11 @@ document.addEventListener('change', async (e) => {
   try {
     const file = e.target.files[0];
     if (file.size > 2e6) throw new Error('tamaño');
-    const skipped = Store.importData(JSON.parse(await file.text()));
+    const data = JSON.parse(await file.text());
+    const skipped = Store.importData(data); // lanza si no es un respaldo de la app
+    const extrasSaved = Extras.restore(data);
     refresh();
-    UI.toast(skipped ? `${t('partial')} ${skipped}` : t('imported'));
+    if (extrasSaved) UI.toast(skipped ? `${t('partial')} ${skipped}` : t('imported')); // si no, ya se avisó
   } catch { UI.toast(t('badFile')); }
   e.target.value = '';
 });
