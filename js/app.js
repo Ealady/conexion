@@ -280,6 +280,17 @@ function lock() {
   $('pinInput').focus();
 }
 
+/* ---------- Cápsula recibida por enlace ---------- */
+let notice = ''; // con PIN, el aviso espera al desbloqueo
+function receiveCapsule() {
+  const result = Extras.receive();
+  if (!result) return;
+  if (result.ok) { UI.closeModal(); show('capsule'); }
+  if (!result.message) return;
+  if ($('lock').hidden) UI.toast(result.message);
+  else notice = result.message;
+}
+
 /* ---------- Acciones ---------- */
 const actions = {
   openCategory,
@@ -506,7 +517,11 @@ $('modal').addEventListener('click', (e) => { // toque en el fondo
 $('pinInput').addEventListener('input', () => {
   const v = $('pinInput').value;
   if (v.length < 4) return;
-  if (Store.hashPin(v) === state.pin) { $('lock').hidden = true; $('app').inert = false; }
+  if (Store.hashPin(v) === state.pin) {
+    $('lock').hidden = true;
+    $('app').inert = false;
+    if (notice) { UI.toast(notice); notice = ''; }
+  }
   else { $('pinErr').textContent = t('wrongPin'); $('pinInput').value = ''; }
 });
 $('forgotPin').addEventListener('click', () => {
@@ -531,9 +546,11 @@ if (session.night) { // retoma la Noche de Cita tras recargar
 }
 // Invitación (?sala=XXXX) o sala en curso tras recargar.
 const invite = new URLSearchParams(location.search).get('sala');
-if (invite) history.replaceState(null, '', location.pathname);
+if (invite) history.replaceState(null, '', location.pathname + location.hash);
 if (invite || (session.liveRoom && Live.configured())) openLive(invite);
 lock();
+receiveCapsule(); // #capsula=... al abrir la app
+window.addEventListener('hashchange', receiveCapsule); // o pegado con la app ya abierta
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});

@@ -25,7 +25,10 @@ const TEXTS = {
     locked: 'Bloqueada', opensOn: 'Se abre el', day: 'día', days: 'días',
     ready: '¡Lista para abrir!', open: 'Abrir carta', opened: 'Abierta',
     futureOnly: 'Elige una fecha futura.', sealed: 'Cápsula sellada 🔒',
-    confirmCapsule: '¿Eliminar esta cápsula? No se puede recuperar.'
+    confirmCapsule: '¿Eliminar esta cápsula? No se puede recuperar.',
+    send: 'Enviar a mi pareja', shareText: '💌 Te envié una cápsula del tiempo. Ábrela aquí:',
+    linkCopied: '¡Enlace copiado!', copyManual: 'Copia este enlace y envíaselo a tu pareja:',
+    received: '¡Recibiste una cápsula del tiempo!', badLink: 'El enlace de la cápsula está incompleto o no es válido.'
   },
   en: {
     localNote: '🔒 This data is stored only in this browser and device (localStorage). Clearing browser data will erase it.',
@@ -46,7 +49,10 @@ const TEXTS = {
     locked: 'Locked', opensOn: 'Opens on', day: 'day', days: 'days',
     ready: 'Ready to open!', open: 'Open letter', opened: 'Opened',
     futureOnly: 'Pick a future date.', sealed: 'Capsule sealed 🔒',
-    confirmCapsule: 'Delete this capsule? It cannot be recovered.'
+    confirmCapsule: 'Delete this capsule? It cannot be recovered.',
+    send: 'Send to partner', shareText: '💌 I sent you a time capsule. Open it here:',
+    linkCopied: 'Link copied!', copyManual: 'Copy this link and send it to your partner:',
+    received: 'You received a time capsule!', badLink: 'The capsule link is incomplete or not valid.'
   }
 };
 
@@ -160,7 +166,8 @@ function capsuleList(animate) {
       <div class="capsule-head"><span aria-hidden="true">${opened ? '💌' : ready ? '🔓' : '🔒'}</span>
       <div><h3>${esc(c.title)}</h3>${names ? `<small>${esc(names)}</small>` : ''}</div>
       <button class="icon" data-act="capsuleDelete" data-id="${esc(c.id)}" aria-label="${esc(t('del'))}: ${esc(c.title)}">✕</button></div>
-      ${state}</div>`;
+      ${state}
+      <div class="row"><button class="btn ghost" data-act="capsuleSend" data-id="${esc(c.id)}">📤 ${esc(t('send'))}</button></div></div>`;
   }).join('') || `<p class="muted">${esc(t('empty'))}</p>`;
 }
 
@@ -173,6 +180,50 @@ function tick() {
     const text = countdown(el.dataset.at - Date.now());
     if (el.textContent !== text) el.textContent = text;
   });
+}
+
+/* ---------- Enviar y recibir por enlace ---------- */
+// Los datos viajan dentro del propio enlace (#capsula=...), en Base64 URL-safe sobre UTF-8.
+// El bloqueo por fecha lo aplica la app: esto no es cifrado.
+function encode(c) {
+  const json = JSON.stringify({ id: c.id, title: c.title, text: c.text, day: c.day, from: c.from, to: c.to });
+  const binary = Array.from(new TextEncoder().encode(json), (b) => String.fromCharCode(b)).join('');
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+// Devuelve null si el enlace está cortado o alterado.
+function decode(code) {
+  try {
+    const binary = atob(code.replace(/-/g, '+').replace(/_/g, '/'));
+    const bytes = Uint8Array.from(binary, (ch) => ch.charCodeAt(0));
+    return cleanCapsule(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)));
+  } catch { return null; }
+}
+const capsuleLink = (c) => `${location.href.split(/[?#]/)[0]}#capsula=${encode(c)}`;
+
+async function copyLink(url) {
+  try {
+    await navigator.clipboard.writeText(url);
+    UI.toast(t('linkCopied'));
+  } catch { // sin permiso o sin portapapeles: se muestra para copiarlo a mano
+    UI.openModal(t('send'), `<p>${esc(t('copyManual'))}</p><textarea id="capsuleLink" rows="5" readonly>${esc(url)}</textarea>`);
+    $('capsuleLink').select();
+  }
+}
+
+// Guarda la cápsula que venga en la dirección. Devuelve null si no hay ninguna.
+function receive() {
+  const match = /^#capsula=([\w-]*)/.exec(location.hash);
+  if (!match) return null;
+  // Se limpia la dirección para que no se importe otra vez al recargar.
+  const clear = () => history.replaceState(history.state, '', location.pathname + location.search);
+  const c = decode(match[1]);
+  if (!c) { clear(); return { ok: false, message: t('badLink') }; }
+  const list = capsules();
+  const same = (x) => x.id === c.id || ['title', 'text', 'day', 'from', 'to'].every((k) => x[k] === c[k]);
+  // Si no se pudo guardar, el enlace se conserva para reintentar (write ya avisó).
+  if (!list.some(same) && !write(CAPSULES, list.concat(c))) return { ok: false };
+  clear();
+  return { ok: true, message: t('received') };
 }
 
 /* ---------- Acciones y formularios ---------- */
@@ -199,6 +250,16 @@ const actions = {
     if (!write(CAPSULES, list)) return;
     capsuleList(id);
     UI.hearts($('view-capsule').querySelector('.letter.unfold'), 24);
+  },
+  capsuleSend(id) {
+    const c = capsules().find((x) => x.id === id);
+    if (!c) return;
+    const url = capsuleLink(c);
+    // En celular se abre el menú de compartir (WhatsApp, etc.); en computadora se copia.
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+      navigator.share({ title: c.title, text: t('shareText'), url })
+        .catch((e) => { if (e.name !== 'AbortError') copyLink(url); });
+    } else copyLink(url);
   },
   capsuleDelete(id) {
     if (!confirm(t('confirmCapsule'))) return;
@@ -237,13 +298,23 @@ function render(view) {
 }
 
 /* ---------- Respaldo ---------- */
+const validId = (x) => x && typeof x.id === 'string' && /^[\w-]{1,40}$/.test(x.id);
+const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+// Valida una cápsula que viene de fuera (respaldo o enlace). Devuelve null si no sirve.
+function cleanCapsule(c) {
+  if (!validId(c)) return null;
+  const out = {
+    id: c.id, title: str(c.title, 80), text: str(c.text, 3000), day: str(c.day, 10),
+    from: str(c.from, 30), to: str(c.to, 30), opened: c.opened === true
+  };
+  return out.title && out.text && /^\d{4}-\d{2}-\d{2}$/.test(out.day) && !Number.isNaN(openTime(out.day)) ? out : null;
+}
+
 const backup = () => ({ bucket: goals(), capsules: capsules() });
 
 // Combina por ID sin borrar nada. Un respaldo antiguo, sin estos campos, no cambia nada.
 // Devuelve false si no se pudo guardar.
 function restore(data) {
-  const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
-  const validId = (x) => x && typeof x.id === 'string' && /^[\w-]{1,40}$/.test(x.id);
   const merge = (old, incoming, flag) => {
     const map = new Map(old.map((x) => [x.id, x]));
     incoming.forEach((x) => map.set(x.id, { ...x, [flag]: x[flag] || !!(map.get(x.id) || {})[flag] }));
@@ -263,14 +334,11 @@ function restore(data) {
   }
 
   if (Array.isArray(data.capsules)) {
-    const incoming = data.capsules.filter(validId).map((c) => ({
-      id: c.id, title: str(c.title, 80), text: str(c.text, 3000), day: str(c.day, 10),
-      from: str(c.from, 30), to: str(c.to, 30), opened: c.opened === true
-    })).filter((c) => c.title && c.text && /^\d{4}-\d{2}-\d{2}$/.test(c.day) && !Number.isNaN(openTime(c.day)));
+    const incoming = data.capsules.map(cleanCapsule).filter(Boolean);
     ok = write(CAPSULES, merge(capsules(), incoming, 'opened')) && ok;
   }
   return ok;
 }
 
-window.Extras = { t, render, actions, forms, backup, restore };
+window.Extras = { t, render, actions, forms, backup, restore, receive };
 })();
