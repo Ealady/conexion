@@ -268,6 +268,36 @@ function spin() {
   }, still ? 0 : 3600);
 }
 
+/* ---------- Transición tras registrar los nombres ---------- */
+function showIntro() {
+  const el = $('intro'), messages = t('introSteps');
+  const say = (i) => {
+    const p = $('introMsg');
+    p.textContent = messages[i];
+    p.style.animation = 'none';
+    void p.offsetWidth; // reinicia la animación
+    p.style.animation = '';
+  };
+  $('introTitle').textContent = t('introTitle').replace(/\{([12])\}/g, (m, n) => state.names[n - 1]);
+  say(0);
+  el.hidden = false;
+  $('app').inert = true;
+  void el.offsetWidth; // para que se vea el fundido de entrada
+  el.classList.add('show');
+  setTimeout(() => say(1), 700);
+  setTimeout(() => say(2), 1400);
+  setTimeout(() => { // ya opaca: se cambia de pantalla por debajo
+    if (view !== 'plans') return; // p. ej. entretanto llegó una cápsula por enlace
+    if (!session.night) goHome();
+    show('play');
+  }, 400);
+  setTimeout(() => el.classList.remove('show'), 2000);
+  setTimeout(() => {
+    el.hidden = true;
+    $('app').inert = !$('lock').hidden;
+  }, 2350);
+}
+
 /* ---------- PIN ---------- */
 function lock() {
   if (!state.pin) return;
@@ -410,13 +440,18 @@ const forms = {
     UI.toast(`${t('unlocked')} ${t(state.plan)}`);
   },
   settings(data) {
+    const before = state.names;
     state.names = [data.get('n1').trim(), data.get('n2').trim()];
+    const registered = state.names.every(Boolean) && state.names.some((n, i) => n !== before[i]);
     const starter = Number(data.get('starter'));
     if (starter !== state.starter) { session.turn = starter; Store.saveSession(); }
     state.starter = starter;
     state.timerOn = data.has('timer');
     resetTimer();
-    if (Store.save()) { refresh(); UI.toast(t('saved')); }
+    if (!Store.save()) return;
+    refresh();
+    if (registered) showIntro();
+    else UI.toast(t('saved'));
   },
   pin(data) {
     const pin = data.get('pin');
