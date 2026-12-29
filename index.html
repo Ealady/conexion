@@ -123,6 +123,14 @@
     <div id="modalBody"></div>
   </dialog>
 
+  <!-- Transición tras registrar los nombres (ver showIntro en js/app.js). -->
+  <div id="intro" class="intro" role="status" hidden>
+    <div class="intro-logo" aria-hidden="true"><i></i><img src="icon.svg" alt="" width="72" height="72"></div>
+    <p class="intro-title" id="introTitle"></p>
+    <p class="intro-msg" id="introMsg" aria-hidden="true"></p>
+    <div class="intro-bar" aria-hidden="true"><i></i></div>
+  </div>
+
   <div id="lock" class="lock" hidden>
     <form autocomplete="off" onsubmit="return false">
       <img src="icon.svg" alt="" width="72" height="72">

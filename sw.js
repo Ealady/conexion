@@ -1,5 +1,5 @@
 // Red primero (para recibir actualizaciones) y caché como respaldo sin conexión.
-const CACHE = 'conexion-v10';
+const CACHE = 'conexion-v11';
 const FILES = ['./', 'index.html', 'css/theme.css', 'css/layout.css', 'js/config.js', 'js/firebase-config.js',
   'js/data.js', 'js/storage.js', 'js/ui.js', 'js/live.js', 'js/extras.js', 'css/extras.css', 'js/app.js', 'manifest.json',
   'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
